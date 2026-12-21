@@ -952,10 +952,29 @@ static void test_0313_prompt_defuse_mark_and_cow(void)
           strstr(parsed.p, "\"content\": \"{\\\"a\\\":1}\"") != NULL);
     free(parsed.p), request_free(&rm), json_free(jm);
 
-    const char *mg_bad_eff = "{\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],\"reasoning_effort\":\"none\"}";
-    jm = json_parse(mg_bad_eff, strlen(mg_bad_eff), err);
-    CHECK(jm && !request_read(jm, dmg, false, false, 1.0, 1.0, 0, NULL, &rm, err));
-    json_free(jm);
+    const char *mg_defaults[] = {
+        "{\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}",
+        "{\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],\"reasoning_effort\":\"none\"}",
+        "{\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],"
+        "\"chat_template_kwargs\":{\"reasoning_effort\":\"none\"}}"};
+    JsonBuf default_prompt = {0};
+    for (size_t i = 0; i < sizeof mg_defaults / sizeof mg_defaults[0]; i++)
+    {
+      jm = json_parse(mg_defaults[i], strlen(mg_defaults[i]), err);
+      CHECK(jm && request_read(jm, dmg, false, false, 1.0, 1.0, 0, NULL, &rm, err));
+      CHECK(rm.mode == CHAT_THINKING && rm.level[0] == '\0');
+      JsonBuf rendered = {0};
+      CHECK(dmg->render(dmg, &rm, &rendered, err));
+      if (i == 0)
+        default_prompt = rendered;
+      else
+      {
+        CHECK(rendered.n == default_prompt.n && !memcmp(rendered.p, default_prompt.p, rendered.n));
+        free(rendered.p);
+      }
+      request_free(&rm), json_free(jm);
+    }
+    free(default_prompt.p);
     const char *mg_bad_dis = "{\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],\"thinking\":{\"type\":\"disabled\"}}";
     jm = json_parse(mg_bad_dis, strlen(mg_bad_dis), err);
     CHECK(jm && !request_read(jm, dmg, false, false, 1.0, 1.0, 0, NULL, &rm, err));

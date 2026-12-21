@@ -285,7 +285,8 @@ static bool validate_thinking(const Json *body, const Dialect *d, Request *r, ch
   r->preserve_given = ha || hb;
   r->preserve = r->preserve_given ? (ha ? pa->type == JSON_TRUE : pb->type == JSON_TRUE) : r->preserve_default;
   r->mode = CHAT_THINKING;
-  if ((et && et->type == JSON_FALSE) || (eff && eff->type == JSON_STRING && json_eq(eff->s, eff->len, "none")) || tt_dis)
+  const bool no_effort = eff && eff->type == JSON_STRING && json_eq(eff->s, eff->len, "none");
+  if (tt_dis || (et && et->type == JSON_FALSE) || (no_effort && d->read != request_muse))
     r->mode = CHAT_PLAIN;
   return true;
 }

@@ -213,9 +213,11 @@ bool request_muse(const Dialect *d, const Json *body, Request *r, char err[OSMOS
   {
     if (!effort_short_str(eff, sizeof r->level) ||
         (!json_eq(eff->s, eff->len, "low") && !json_eq(eff->s, eff->len, "medium") &&
-         !json_eq(eff->s, eff->len, "high") && !json_eq(eff->s, eff->len, "xhigh")))
-      return osmos_fail(err, "reasoning_effort: low, medium, high, or xhigh");
-    memcpy(r->level, eff->s, eff->len + 1);
+         !json_eq(eff->s, eff->len, "high") && !json_eq(eff->s, eff->len, "xhigh") &&
+         !json_eq(eff->s, eff->len, "none")))
+      return osmos_fail(err, "reasoning_effort: low, medium, high, xhigh, or none (model default)");
+    if (!json_eq(eff->s, eff->len, "none"))
+      memcpy(r->level, eff->s, eff->len + 1);
   }
   JsonBuf rf = {0};
   if (!request_format(body, &rf, err))
